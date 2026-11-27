@@ -1,6 +1,5 @@
 #include "../../src/graphics.h"
 #include <stdbool.h>
-#include <stdio.h>
 #include "camera.h"
 #include "defs.h"
 #include "obj.h"
@@ -19,7 +18,7 @@ int8_t colliding_x(struct sprite *s1, struct sprite *s2) {
         else
             return 0;
     } else {
-        if (x_dist < -(int16_t)s2->hitbox.width)
+        if (x_dist <= -(int16_t)s2->hitbox.width)
             return 0;
         else
             return -1;  /* s2 is to the left, overlapping */
@@ -34,7 +33,7 @@ int8_t colliding_y(struct sprite *s1, struct sprite *s2) {
         else
             return 0;
     } else {
-        if (y_dist < -(int16_t)s2->hitbox.height)
+        if (y_dist <= -(int16_t)s2->hitbox.height)
             return 0;
         else
             return -1;  /* s2 is above, overlapping (player below) */
@@ -215,9 +214,18 @@ void handle_entity_collisions(struct entity *player, struct entity ents[], uint8
 
         if (cx && cy) {
             if (other->type == ENTITY_PROJECTILE) {
-                /* Projectiles always hurt the player */
-                kill_player(player);
-                other->type = ENTITY_KILLED;
+                if (cy == 1 && player->y_vel >= 0) {
+                    player->y_vel = -5.0f;
+                    player->falling = true;
+                    other->x_vel = 0;
+                    other->y_vel = 2.0f;
+                    other->falling = true;
+                    other->sprite.hitbox.width = 0;
+                    other->sprite.hitbox.height = 0;
+                } else {
+                    kill_player(player);
+                    other->type = ENTITY_KILLED;
+                }
                 continue;
             }
 

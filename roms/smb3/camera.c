@@ -1,5 +1,4 @@
 #include "camera.h"
-#include "tile.h"
 #include "obj.h"
 #include <stdbool.h>
 #include <stdint.h>
@@ -319,7 +318,7 @@ const struct obj2d objs2d[256] = {
     (struct obj2d){
         // BULLETB_SHAFT
         .start = (uint16_t []) { O1(28, 0), O1(29, 0), O1(29, 0)},
-        .flags =  O2_VERTICAL | O2_TERMINAL,
+        .flags =  O2_VERTICAL | O2_TERMINAL | O2_MIDDLE,
     },
     (struct obj2d) /* COIN */ {
         .start = (uint16_t []) { O1(30, 0)},

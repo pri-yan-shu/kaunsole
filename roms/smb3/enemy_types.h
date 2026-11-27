@@ -21,7 +21,6 @@ enum enemy_subtype : uint8_t {
     ENEMY_GOOMBA,
     ENEMY_TURTLE,
     ENEMY_DUCK,
-    ENEMY_FIREBALL_SHOOTER,
     ENEMY_SUBTYPE_COUNT,
 };
 
@@ -39,3 +38,5 @@ extern const struct enemy_type enemy_types[ENEMY_SUBTYPE_COUNT];
 
 /* Find a free entity slot (ENTITY_KILLED or ENTITY_NONE), return index or -1 */
 int8_t find_free_entity_slot(void);
+void update_block_shooters(void);
+void bullet_handle_player_collision(struct entity *bullet, struct entity *player);;

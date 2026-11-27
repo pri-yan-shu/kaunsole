@@ -50,8 +50,9 @@ const uint32_t map[] = {
     O2(5, 0, 12, 12, 4, 3) | O2_NEXT_PAGE, //SCREEN 2
 
     O2(15, 1, 11, 1, 1, 1),
-    O2(5, 6, 8, 2, 1, 3),
     O2(5, 9, 4, 6, 1, 3),
+    O2(18, 6, 8, 0, 1, 6),
+    O2(19, 6, 9, 0, 3, 6),
     O2(5, 0, 12, 15, 4, 3) | O2_NEXT_PAGE, //SCREEN 3
 
     O2(5, 0, 4, 2, 1, 3),
@@ -254,6 +255,7 @@ uint32_t palette[256] = {
     0xFFFFFFFF, 0xFF000000, 0xFFB1BDFC, 0xFF004E99, //brick
     0xFFFDBB90, 0xFF000000, 0xFF3599FC, 0xFF044bc9, //vwood
     0xFFFDBB90, 0xFF000000, 0xFFFFFFFF, 0xFF46DD4B, //powerup
+    0xFF000000, 0xFF000000, 0xFFB0BCFC, 0xFF3898FC, //bullet_b
 };
 
 extern const uint8_t _binary_smb3_chr_start[];
@@ -456,7 +458,7 @@ void reset_level(void) {
     enemy_init_at(&entities[2], 0, 192, 128, ENEMY_GOOMBA);
     enemy_init_at(&entities[3], 1, 220, 128, ENEMY_TURTLE);
     enemy_init_at(&entities[4], 5, 50, 128, ENEMY_DUCK);
-    enemy_init_at(&entities[5], 3, 100, 128, ENEMY_FIREBALL_SHOOTER);
+    // enemy_init_at(&entities[5], 3, 100, 128, ENEMY_FIREBALL_SHOOTER);
 
     /* Reload level geometry from the beginning */
     load_map(map);
@@ -507,7 +509,7 @@ void init() {
     enemy_init_at(&entities[2], 0, 192, 128, ENEMY_GOOMBA);
     enemy_init_at(&entities[3], 1, 220, 128, ENEMY_TURTLE);
     enemy_init_at(&entities[4], 5, 50, 128, ENEMY_DUCK);
-    enemy_init_at(&entities[5], 3, 100, 128, ENEMY_FIREBALL_SHOOTER);
+    // enemy_init_at(&entities[5], 3, 100, 128, ENEMY_FIREBALL_SHOOTER);
     
     for (int i = 6; i < NUM_ENTITIES; i++) {
         entities[i].type = ENTITY_NONE;
@@ -712,6 +714,7 @@ void update(struct input input, uint32_t time) {
     center = mario.sprite.x - 128;
     camera_move(0, center);
 
+    update_block_shooters();
     for (int i = 2; i < NUM_ENTITIES; i++) {
         if (entities[i].type == ENTITY_ENEMY) {
             enemy_update(&entities[i], deltatime);
@@ -743,6 +746,13 @@ void update(struct input input, uint32_t time) {
 
     //enemy_update(&enemy1, deltatime);
     handle_entity_collisions(&mario, entities, NUM_ENTITIES);
+
+    for (int i = 2; i < NUM_ENTITIES; i++) {
+        if (entities[i].type == ENTITY_PROJECTILE) {
+            bullet_handle_player_collision(&entities[i], &mario);
+        }
+    }
+
     entity_fall_kill(entities);
 
     if (mario.holding) {

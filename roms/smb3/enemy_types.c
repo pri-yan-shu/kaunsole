@@ -5,7 +5,8 @@
 #include "enemy.h"
 #include "../../src/graphics.h"
 #include "../../src/sprite.h"
-#include <stdio.h>
+#include "camera.h"
+
 
 /* ══════════════════════════════════════════════════════════════════════
  *  Dummy textures — replace with real tileset references later
@@ -329,73 +330,84 @@ static void duck_shell_hit(struct entity *self) {
  *  4. FIREBALL SHOOTER — stationary, fires projectiles at intervals
  * ══════════════════════════════════════════════════════════════════ */
 
-#define SHOOT_INTERVAL    120   /* frames between shots */
-#define FIREBALL_SPEED    3
-#define FIREBALL_LIFETIME 180   /* auto-kill after N frames */
+    #define BLOCK_BULLETB_HEAD 51
+    #define SHOOT_INTERVAL     120
+    #define FIREBALL_SPEED     1
+    #define FIREBALL_LIFETIME  180
 
-static void shooter_init(struct entity *self) {
-    self->x_vel = 0;     /* stationary */
-    self->state_timer = SHOOT_INTERVAL;
-}
+    static void spawn_fireball_from_block(uint8_t screen, uint8_t grid_x, uint8_t grid_y, int8_t direction) {
+        int8_t slot = find_free_entity_slot();
+        if (slot < 0) return;
 
-static void spawn_fireball(struct entity *shooter, int8_t direction) {
-    int8_t slot = find_free_entity_slot();
-    if (slot < 0) return;   /* no free slots */
+        int16_t world_x = (int16_t)screen * CAMERA_WIDTH + (int16_t)grid_x * 16;
+        int16_t spawn_x = world_x + (direction > 0 ? 16 : -16);
 
-    struct entity *fb = &entities[slot];
-    *fb = (struct entity){
-        .type         = ENTITY_PROJECTILE,
-        .sprite = {
-            .texture  = &tex_bullet_b,
-            .palette  = 0,
-            .attributes = 0,
-            .x        = 0, /* will be projected */
-            .y        = shooter->sprite.y + 4,
-            .hitbox   = { .x = 0, .y = 0, .height = 8, .width = 8 },
-            .attributes = (direction>0) ? 1: 0,
-        },
-        .x_vel        = direction * FIREBALL_SPEED,
-        .falling      = false,
-        .state_timer  = FIREBALL_LIFETIME,
-        .sim_active   = true,
-    };
-    
-    int16_t spawn_x = get_world_x(shooter) + (direction > 0 ? 16 : -8);
-    set_world_x(fb, spawn_x);
-}
+        struct entity *fb = &entities[slot];
+        *fb = (struct entity){
+            .type        = ENTITY_PROJECTILE,
+            .sprite = {
+                .texture    = &tex_bullet_b,
+                .palette    = 6,
+                .attributes = (direction > 0) ? FLIP_X : 0,
+                .x          = 0,
+                .y          = grid_y * 16,
+                .hitbox     = { .x = 0, .y = 0, .height = 16, .width = 16 },
+            },
+            .x_vel       = direction * FIREBALL_SPEED,
+            .falling     = false,
+            .state_timer = FIREBALL_LIFETIME,
+            .sim_active  = true,
+        };
 
-static void shooter_update(struct entity *self, float dt) {
-    (void)dt;
-    if (self->state_timer > 0) {
-        self->state_timer--;
-    } else {
-        /* Fire toward player (entities[0]) */
-        int8_t dir = (get_world_x(&entities[0]) < get_world_x(self)) ? -1 : 1;
-        spawn_fireball(self, dir);
-        self->state_timer = SHOOT_INTERVAL;
+        set_world_x(fb, spawn_x);
     }
-}
 
-static void shooter_stomped(struct entity *self, struct entity *player) {
-    /* Cannot be stomped — player takes damage */
-    (void)self;
-    player->sprite.hitbox.height = 0;
-    player->sprite.hitbox.width = 0;
-    player->falling = true;
-    player->y_vel = -3.0f;
-}
+    void update_block_shooters(void) {
+        if (cnt_update == 0 || (cnt_update % SHOOT_INTERVAL) != 0)
+            return;
 
-static void shooter_side_hit(struct entity *self, struct entity *player) {
-    (void)self;
-    player->sprite.hitbox.height = 0;
-    player->sprite.hitbox.width = 0;
-    player->falling = true;
-    player->y_vel = -3.0f;
-}
+        int16_t player_x = get_world_x(&entities[0]);
+        uint8_t screens[2] = { active_screen, (uint8_t)((active_screen + 1) % N_SCREENS) };
 
-static void shooter_shell_hit(struct entity *self) {
-    kill_enemy(self);
-}
+        for (uint8_t s = 0; s < 2; s++) {
+            uint8_t scr = screens[s];
+            for (uint8_t y = 0; y < 16; y++) {
+                for (uint8_t x = 0; x < 16; x++) {
+                    if (block_buffer[scr][y][x].id == BLOCK_BULLETB_HEAD) {
+                        int16_t block_world_x = (int16_t)scr * CAMERA_WIDTH + (int16_t)x * 16;
+                        int8_t dir = (player_x < block_world_x) ? -1 : 1;
+                        spawn_fireball_from_block(scr, x, y, dir);
+                    }
+                }
+            }
+        }
+    }
+
+    void bullet_handle_player_collision(struct entity *bullet, struct entity *player) {
+        if (bullet->sprite.hitbox.width == 0 || player->sprite.hitbox.width == 0)
+            return;
+
+        if (!colliding_x(&player->sprite, &bullet->sprite) || !colliding_y(&player->sprite, &bullet->sprite))
+            return;
+
+        int16_t player_bottom = player->sprite.y + player->sprite.hitbox.y + player->sprite.hitbox.height;
+        int16_t bullet_mid_y = bullet->sprite.y + bullet->sprite.hitbox.y + (bullet->sprite.hitbox.height / 2);
+
+        if (player->y_vel >= 0 && player_bottom <= bullet_mid_y + 4) {
+            player->y_vel = -5.0f;
+            player->falling = true;
+            bullet->x_vel = 0;
+            bullet->y_vel = 2.0f;
+            bullet->falling = true;
+            bullet->sprite.hitbox.width = 0;
+            bullet->sprite.hitbox.height = 0;
+        } else {
+            player->sprite.hitbox.height = 0;
+            player->sprite.hitbox.width = 0;
+            player->falling = true;
+            player->y_vel = -3.0f;
+        }
+    }
 
 /* ══════════════════════════════════════════════════════════════════════
  *  Vtable array — indexed by enum enemy_subtype
@@ -434,17 +446,6 @@ const struct enemy_type enemy_types[ENEMY_SUBTYPE_COUNT] = {
         .default_x_vel = -1,
         .hitbox_w    = 16,
         .hitbox_h    = 32,
-    },
-    [ENEMY_FIREBALL_SHOOTER] = {
-        .on_init     = shooter_init,
-        .on_update   = shooter_update,
-        .on_stomped  = shooter_stomped,
-        .on_side_hit = shooter_side_hit,
-        .on_shell_hit = shooter_shell_hit,
-        .texture     = &tex_shooter,
-        .default_x_vel = 0,
-        .hitbox_w    = 16,
-        .hitbox_h    = 16,
     },
 };
 
