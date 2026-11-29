@@ -1,10 +1,8 @@
 #include <stdint.h>
 #include <stdbool.h>
-#include <stdio.h>
 #include "defs.h"
 #include "enemy_types.h"
 #include "collision.h"
-#include "../../src/input.h"
 #include "../../src/graphics.h"
 #include "camera.h"
 
@@ -88,10 +86,10 @@ void enemy_init_at(struct entity *enemy, uint8_t screen, uint8_t x,
         .world_screen = screen,
         .world_x      = x,
         .sim_active   = false,
-        .falling      = false,
+        .falling      = true,
         .sprite = {
             .texture  = etype->texture,
-            .palette  = 0,
+            .palette  = etype->palette,
             .attributes = 0,
             .x        = x,       /* will be overwritten on activation */
             .y        = y,

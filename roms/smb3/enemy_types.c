@@ -424,6 +424,7 @@ const struct enemy_type enemy_types[ENEMY_SUBTYPE_COUNT] = {
         .default_x_vel = -1,
         .hitbox_w    = 16,
         .hitbox_h    = 16,
+        .palette     = 7,
     },
     [ENEMY_TURTLE] = {
         .on_init     = turtle_init,
@@ -434,7 +435,8 @@ const struct enemy_type enemy_types[ENEMY_SUBTYPE_COUNT] = {
         .texture     = &tex_koopa_run,
         .default_x_vel = -1,
         .hitbox_w    = 16,
-        .hitbox_h    = 32,
+        .hitbox_h    = 30,
+        .palette     = 7,
     },
     [ENEMY_DUCK] = {
         .on_init     = duck_init,
@@ -445,7 +447,8 @@ const struct enemy_type enemy_types[ENEMY_SUBTYPE_COUNT] = {
         .texture     = &tex_koopa_run,
         .default_x_vel = -1,
         .hitbox_w    = 16,
-        .hitbox_h    = 32,
+        .hitbox_h    = 30,
+        .palette     = 7,
     },
 };
 

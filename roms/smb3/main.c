@@ -256,6 +256,7 @@ uint32_t palette[256] = {
     0xFFFDBB90, 0xFF000000, 0xFF3599FC, 0xFF044bc9, //vwood
     0xFFFDBB90, 0xFF000000, 0xFFFFFFFF, 0xFF46DD4B, //powerup
     0xFF000000, 0xFF000000, 0xFFB0BCFC, 0xFF3898FC, //bullet_b
+    0xFFFDBB90, 0xFF000000, 0xFFC5CCFF, 0xFF229EEA, //goomba
 };
 
 extern const uint8_t _binary_smb3_chr_start[];

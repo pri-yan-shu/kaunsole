@@ -14,6 +14,7 @@ struct enemy_type {
     int8_t  default_x_vel;
     uint8_t hitbox_w;
     uint8_t hitbox_h;
+    uint8_t palette;
 };
 
 /* ── Enemy subtypes ────────────────────────────────────────────────── */
